@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSI Layer 7 — Application Layer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c14;
+    --surface: #10131f;
+    --card: #141824;
+    --border: #1e2436;
+    --accent: #00e5ff;
+    --accent2: #7c4dff;
+    --accent3: #ff6d00;
+    --text: #e8eaf6;
+    --muted: #6b7280;
+    --green: #00e676;
+    --yellow: #ffd740;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* FLOATING PARTICLES */
+  .particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .particle {
+    position: absolute;
+    width: 2px; height: 2px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    animation: float-up linear infinite;
+  }
+  @keyframes float-up {
+    0% { opacity: 0; transform: translateY(100vh) scale(0); }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.3; }
+    100% { opacity: 0; transform: translateY(-20px) scale(1.5); }
+  }
+
+  /* LANG TOGGLE */
+  .lang-btn {
+    position: fixed;
+    top: 24px; right: 24px;
+    z-index: 1000;
+    background: var(--card);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    box-shadow: 0 0 20px rgba(0,229,255,0.2);
+  }
+  .lang-btn button {
+    padding: 8px 18px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.1em;
+  }
+  .lang-btn button.active {
+    background: var(--accent);
+    color: #000;
+    font-weight: 700;
+  }
+
+  /* HEADER */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 80px 60px 40px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 4px 12px;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    animation: fade-down 0.6s ease both;
+    position: relative;
+  }
+  .badge::before {
+    content: '';
+    position: absolute;
+    left: -1px; top: 50%;
+    width: 4px; height: 60%;
+    background: var(--accent);
+    transform: translateY(-50%);
+  }
+
+  h1 {
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    animation: fade-up 0.7s ease 0.1s both;
+  }
+  h1 .accent { color: var(--accent); }
+  h1 .dim { color: var(--muted); font-weight: 400; }
+
+  .subtitle {
+    margin-top: 16px;
+    font-size: 16px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    max-width: 600px;
+    line-height: 1.6;
+    animation: fade-up 0.7s ease 0.2s both;
+  }
+
+  /* OSI STACK DIAGRAM */
+  .osi-stack {
+    position: relative;
+    z-index: 10;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 60px 60px;
+    animation: fade-up 0.7s ease 0.3s both;
+  }
+  .stack-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .osi-layers {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .osi-layer-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    border-radius: 3px;
+    border: 1px solid transparent;
+    transition: all 0.3s;
+    cursor: default;
+  }
+  .osi-layer-item .num {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    width: 16px;
+    text-align: right;
+  }
+  .osi-layer-item .name {
+    font-size: 13px;
+    font-weight: 600;
+    width: 130px;
+    letter-spacing: 0.02em;
+  }
+  .osi-layer-item .bar {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    opacity: 0.4;
+  }
+  .layer-1 { background: rgba(255,109,0,0.07); }
+  .layer-2 { background: rgba(255,109,0,0.06); }
+  .layer-3 { background: rgba(255,215,64,0.06); }
+  .layer-4 { background: rgba(0,230,118,0.06); }
+  .layer-5 { background: rgba(0,229,255,0.06); }
+  .layer-6 { background: rgba(0,229,255,0.07); }
+  .layer-7 {
+    background: rgba(0,229,255,0.15);
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 20px rgba(0,229,255,0.15), inset 0 0 20px rgba(0,229,255,0.05);
+  }
+  .layer-7 .name { color: var(--accent); }
+  .layer-7 .num { color: var(--accent); }
+  .layer-7 .bar { opacity: 1; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .pulse-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse-glow 1.5s ease infinite;
+    flex-shrink: 0;
+  }
+  @keyframes pulse-glow {
+    0%,100% { box-shadow: 0 0 0 0 rgba(0,229,255,0.5); }
+    50% { box-shadow: 0 0 0 6px rgba(0,229,255,0); }
+  }
+
+  /* MAIN CONTENT */
+  .content {
+    position: relative;
+    z-index: 10;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 60px 80px;
+    display: grid;
+    gap: 24px;
+  }
+
+  /* SECTION HEADER */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 28px 32px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+    animation: fade-up 0.6s ease both;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card:hover { border-color: rgba(0,229,255,0.3); transform: translateY(-2px); }
+  .card:hover::before { opacity: 1; }
+
+  .card h2 {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+  .card p {
+    font-size: 14px;
+    line-height: 1.75;
+    color: #b0b8c8;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+  }
+
+  /* TWO COL */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+  /* PROTOCOL GRID */
+  .proto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .proto-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px 16px;
+    transition: all 0.25s;
+    cursor: default;
+  }
+  .proto-item:hover {
+    border-color: var(--accent);
+    background: rgba(0,229,255,0.05);
+    transform: scale(1.02);
+  }
+  .proto-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .proto-desc {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    line-height: 1.5;
+  }
+
+  /* FEATURE LIST */
+  .feature-list { list-style: none; margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .feature-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: #b0b8c8;
+    line-height: 1.6;
+  }
+  .feature-list li::before {
+    content: '→';
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* FLOW DIAGRAM */
+  .flow-diagram {
+    margin-top: 20px;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .flow-node {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    text-align: center;
+    min-width: 90px;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .flow-node:hover { border-color: var(--accent); color: var(--accent); }
+  .flow-node .node-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .flow-arrow {
+    font-size: 18px;
+    color: var(--accent);
+    flex-shrink: 0;
+    animation: arrow-pulse 2s ease infinite;
+    padding: 0 4px;
+  }
+  @keyframes arrow-pulse {
+    0%,100% { opacity: 0.4; transform: scaleX(1); }
+    50% { opacity: 1; transform: scaleX(1.2); }
+  }
+
+  /* BIG STAT CARDS */
+  .stat-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-top: 16px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px;
+    text-align: center;
+    transition: all 0.3s;
+  }
+  .stat-card:hover { border-color: var(--accent2); }
+  .stat-num {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.04em;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+  /* TERMINAL BLOCK */
+  .terminal {
+    background: #07090f;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 24px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    margin-top: 16px;
+    position: relative;
+  }
+  .terminal::before {
+    content: '● ● ●';
+    position: absolute;
+    top: 12px; left: 16px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 4px;
+  }
+  .terminal-body { margin-top: 20px; }
+  .t-line { display: flex; gap: 10px; margin-bottom: 6px; line-height: 1.5; }
+  .t-prompt { color: var(--accent); }
+  .t-cmd { color: #e8eaf6; }
+  .t-out { color: var(--muted); }
+  .t-green { color: var(--green); }
+  .t-yellow { color: var(--yellow); }
+
+  /* SECURITY TABLE */
+  .sec-table { width: 100%; border-collapse: collapse; margin-top: 16px; font-family: 'Space Mono', monospace; font-size: 12px; }
+  .sec-table th {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+  .sec-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(30,36,54,0.5);
+    color: #b0b8c8;
+    vertical-align: top;
+  }
+  .sec-table tr:last-child td { border-bottom: none; }
+  .sec-table tr:hover td { background: rgba(0,229,255,0.03); }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 2px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+  }
+  .tag-red { background: rgba(255,82,82,0.15); color: #ff5252; border: 1px solid rgba(255,82,82,0.3); }
+  .tag-yellow { background: rgba(255,215,64,0.1); color: var(--yellow); border: 1px solid rgba(255,215,64,0.3); }
+  .tag-green { background: rgba(0,230,118,0.1); color: var(--green); border: 1px solid rgba(0,230,118,0.3); }
+
+  /* FOOTER */
+  footer {
+    position: relative;
+    z-index: 10;
+    border-top: 1px solid var(--border);
+    padding: 24px 60px;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ANIMATIONS */
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fade-down {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SCROLL REVEAL */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* TYPING CURSOR */
+  .typing::after {
+    content: '|';
+    animation: blink 1s step-end infinite;
+    color: var(--accent);
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* GLOW EFFECT on accent border */
+  .glow-border {
+    box-shadow: 0 0 0 1px var(--accent), 0 0 30px rgba(0,229,255,0.15);
+  }
+
+  /* PROGRESS BARS */
+  .progress-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+  .progress-label { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--muted); min-width: 110px; }
+  .progress-bar-wrap { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-bar {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 1.2s ease;
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .progress-val { font-family: 'Space Mono', monospace; font-size: 11px; color: var(--accent); min-width: 36px; text-align: right; }
+
+  /* HIDDEN BY LANG — controlled via .lang-hidden class */
+  .lang-hidden { display: none !important; }
+
+  @media (max-width: 768px) {
+    header, .osi-stack, .content, footer { padding-left: 20px; padding-right: 20px; }
+    .two-col { grid-template-columns: 1fr; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+    h1 { font-size: 32px; }
+    .flow-diagram { flex-wrap: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- PARTICLES -->
+<div class="particles" id="particles"></div>
+
+<!-- LANG TOGGLE -->
+<div class="lang-btn">
+  <button class="active" onclick="setLang('en')">EN</button>
+  <button onclick="setLang('ru')">RU</button>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="badge" data-lang="en">OSI REFERENCE MODEL</div>
+  <div class="badge lang-hidden" data-lang="ru">ЭТАЛОННАЯ МОДЕЛЬ OSI</div>
+
+  <h1>
+    <span class="dim">Layer</span> <span class="accent">07</span><br>
+    <span data-lang="en">Application</span><span data-lang="ru" class="lang-hidden">Прикладной</span>
+  </h1>
+
+  <p class="subtitle" data-lang="en">
+    The topmost layer of the OSI model — the interface between network services and end-user applications. Where humans meet the protocol stack.
+  </p>
+  <p class="subtitle lang-hidden" data-lang="ru">
+    Верхний уровень модели OSI — интерфейс между сетевыми службами и приложениями конечного пользователя. Здесь человек встречается со стеком протоколов.
+  </p>
+</header>
+
+<!-- OSI STACK -->
+<div class="osi-stack reveal">
+  <div class="stack-title" data-lang="en">// OSI MODEL — LAYER OVERVIEW</div>
+  <div class="stack-title lang-hidden" data-lang="ru">// МОДЕЛЬ OSI — ОБЗОР УРОВНЕЙ</div>
+  <div class="osi-layers">
+    <div class="osi-layer-item layer-7 glow-border">
+      <span class="num">7</span>
+      <span class="name" data-lang="en">Application</span>
+      <span class="name lang-hidden" data-lang="ru">Прикладной</span>
+      <div class="bar" style="background:var(--accent)"></div>
+      <div class="pulse-dot"></div>
+    </div>
+    <div class="osi-layer-item layer-6">
+      <span class="num">6</span>
+      <span class="name" data-lang="en">Presentation</span>
+      <span class="name lang-hidden" data-lang="ru">Представление</span>
+      <div class="bar" style="background:var(--accent2)"></div>
+    </div>
+    <div class="osi-layer-item layer-5">
+      <span class="num">5</span>
+      <span class="name" data-lang="en">Session</span>
+      <span class="name lang-hidden" data-lang="ru">Сеансовый</span>
+      <div class="bar" style="background:#00b0ff"></div>
+    </div>
+    <div class="osi-layer-item layer-4">
+      <span class="num">4</span>
+      <span class="name" data-lang="en">Transport</span>
+      <span class="name lang-hidden" data-lang="ru">Транспортный</span>
+      <div class="bar" style="background:var(--green)"></div>
+    </div>
+    <div class="osi-layer-item layer-3">
+      <span class="num">3</span>
+      <span class="name" data-lang="en">Network</span>
+      <span class="name lang-hidden" data-lang="ru">Сетевой</span>
+      <div class="bar" style="background:var(--yellow)"></div>
+    </div>
+    <div class="osi-layer-item layer-2">
+      <span class="num">2</span>
+      <span class="name" data-lang="en">Data Link</span>
+      <span class="name lang-hidden" data-lang="ru">Канальный</span>
+      <div class="bar" style="background:#ff9100"></div>
+    </div>
+    <div class="osi-layer-item layer-1">
+      <span class="num">1</span>
+      <span class="name" data-lang="en">Physical</span>
+      <span class="name lang-hidden" data-lang="ru">Физический</span>
+      <div class="bar" style="background:var(--accent3)"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="content">
+
+  <!-- WHAT IS IT -->
+  <div class="card reveal" style="animation-delay:0.1s">
+    <div class="section-label" data-lang="en">01 // Overview</div>
+    <div class="section-label lang-hidden" data-lang="ru">01 // Обзор</div>
+    <h2 data-lang="en">What is the Application Layer?</h2>
+    <h2 data-lang="ru" class="lang-hidden">Что такое прикладной уровень?</h2>
+    <p data-lang="en">
+      The Application Layer (Layer 7) is the highest level in the OSI model. It acts as the window through which applications access network services. Unlike lower layers, Layer 7 does not refer to actual software applications — it defines the protocols and rules that applications use to communicate over the network. It handles high-level protocols, issues of representation, encoding, and dialog control. Every time you open a browser, send an email, or transfer a file, Layer 7 protocols are silently at work.
+    </p>
+    <p data-lang="ru" class="lang-hidden">
+      Прикладной уровень (Уровень 7) — высший уровень модели OSI. Он служит окном, через которое приложения получают доступ к сетевым службам. В отличие от нижних уровней, Уровень 7 не обозначает сами программные приложения — он определяет протоколы и правила, которые приложения используют для взаимодействия по сети. Этот уровень отвечает за высокоуровневые протоколы, вопросы представления, кодирования и управления диалогом. Каждый раз, когда вы открываете браузер, отправляете email или передаёте файл, протоколы Уровня 7 незаметно выполняют свою работу.
+    </p>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-num">L7</span>
+        <div class="stat-label" data-lang="en">OSI Position</div>
+        <div class="stat-label lang-hidden" data-lang="ru">Позиция в OSI</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">10+</span>
+        <div class="stat-label" data-lang="en">Core Protocols</div>
+        <div class="stat-label lang-hidden" data-lang="ru">Ключевых протоколов</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-num">∞</span>
+        <div class="stat-label" data-lang="en">App Interfaces</div>
+        <div class="stat-label lang-hidden" data-lang="ru">Интерфейсов приложений</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KEY FUNCTIONS -->
+  <div class="two-col">
+    <div class="card reveal" style="animation-delay:0.2s">
+      <div class="section-label" data-lang="en">02 // Functions</div>
+      <div class="section-label lang-hidden" data-lang="ru">02 // Функции</div>
+      <h2 data-lang="en">Core Responsibilities</h2>
+      <h2 data-lang="ru" class="lang-hidden">Основные задачи</h2>
+      <ul class="feature-list">
+        <li data-lang="en">Network Virtual Terminal — remote access to systems</li>
+        <li data-lang="ru" class="lang-hidden">Виртуальный сетевой терминал — удалённый доступ к системам</li>
+        <li data-lang="en">File Transfer, Access and Management (FTAM)</li>
+        <li data-lang="ru" class="lang-hidden">Передача, доступ и управление файлами (FTAM)</li>
+        <li data-lang="en">Mail Services — electronic messaging infrastructure</li>
+        <li data-lang="ru" class="lang-hidden">Почтовые службы — инфраструктура электронных сообщений</li>
+        <li data-lang="en">Directory Services — resource lookup and naming</li>
+        <li data-lang="ru" class="lang-hidden">Службы каталогов — поиск ресурсов и именование</li>
+        <li data-lang="en">Resource sharing between network devices</li>
+        <li data-lang="ru" class="lang-hidden">Совместное использование ресурсов между сетевыми устройствами</li>
+        <li data-lang="en">Remote job execution and distributed computing</li>
+        <li data-lang="ru" class="lang-hidden">Удалённое выполнение задач и распределённые вычисления</li>
+      </ul>
+    </div>
+
+    <div class="card reveal" style="animation-delay:0.25s">
+      <div class="section-label" data-lang="en">03 // Data Unit</div>
+      <div class="section-label lang-hidden" data-lang="ru">03 // Единица данных</div>
+      <h2 data-lang="en">PDU & Communication</h2>
+      <h2 data-lang="ru" class="lang-hidden">PDU и коммуникация</h2>
+      <p data-lang="en">
+        The Protocol Data Unit at Layer 7 is called a <strong style="color:var(--accent)">Message</strong>. This is the raw user data before any encapsulation by lower layers. The Application Layer communicates directly with the user process and with Layer 6 (Presentation Layer), providing a set of interfaces to network services.
+      </p>
+      <p data-lang="ru" class="lang-hidden">
+        Единица данных протокола на Уровне 7 называется <strong style="color:var(--accent)">Сообщение (Message)</strong>. Это необработанные пользовательские данные до любой инкапсуляции нижними уровнями. Прикладной уровень напрямую взаимодействует с пользовательским процессом и Уровнем 6 (Уровень представления), предоставляя набор интерфейсов к сетевым службам.
+      </p>
+      <div class="terminal" style="margin-top:14px">
+        <div class="terminal-body">
+          <div class="t-line"><span class="t-prompt">$</span><span class="t-cmd">curl -v https://example.com</span></div>
+          <div class="t-line"><span class="t-out">* Connected to example.com (93.184.216.34) port 443</span></div>
+          <div class="t-line"><span class="t-green">> GET / HTTP/2</span></div>
+          <div class="t-line"><span class="t-green">> Host: example.com</span></div>
+          <div class="t-line"><span class="t-yellow">< HTTP/2 200</span></div>
+          <div class="t-line"><span class="t-out">← L7 message exchange</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROTOCOLS -->
+  <div class="card reveal" style="animation-delay:0.3s">
+    <div class="section-label" data-lang="en">04 // Protocols</div>
+    <div class="section-label lang-hidden" data-lang="ru">04 // Протоколы</div>
+    <h2 data-lang="en">Application Layer Protocols</h2>
+    <h2 data-lang="ru" class="lang-hidden">Протоколы прикладного уровня</h2>
+    <p data-lang="en">Protocols that operate at Layer 7 define the rules for specific types of network communication.</p>
+    <p data-lang="ru" class="lang-hidden">Протоколы, работающие на Уровне 7, определяют правила для конкретных видов сетевого взаимодействия.</p>
+    <div class="proto-grid">
+      <div class="proto-item">
+        <div class="proto-name">HTTP/HTTPS</div>
+        <div class="proto-desc" data-lang="en">Web browsing. Request-response protocol over TCP. Port 80/443.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Веб-браузинг. Протокол запрос-ответ поверх TCP. Порты 80/443.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">FTP</div>
+        <div class="proto-desc" data-lang="en">File Transfer Protocol. Two-channel: control (21) + data (20).</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Протокол передачи файлов. Два канала: управление (21) + данные (20).</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">SMTP</div>
+        <div class="proto-desc" data-lang="en">Email sending. Simple Mail Transfer Protocol. Port 25/587.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Отправка почты. Простой протокол передачи почты. Порты 25/587.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">IMAP/POP3</div>
+        <div class="proto-desc" data-lang="en">Email retrieval. IMAP syncs; POP3 downloads. Ports 993/995.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Получение почты. IMAP синхронизирует; POP3 скачивает. Порты 993/995.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">DNS</div>
+        <div class="proto-desc" data-lang="en">Domain Name System. Resolves hostnames to IP addresses. UDP 53.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Система доменных имён. Преобразует имена хостов в IP-адреса. UDP 53.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">SSH</div>
+        <div class="proto-desc" data-lang="en">Secure Shell. Encrypted remote access. Replaces Telnet. Port 22.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Безопасная оболочка. Шифрованный удалённый доступ. Замена Telnet. Порт 22.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">DHCP</div>
+        <div class="proto-desc" data-lang="en">Dynamic Host Config. Assigns IP addresses automatically. UDP 67/68.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Динамическая конфигурация хоста. Автоматическое назначение IP. UDP 67/68.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">SNMP</div>
+        <div class="proto-desc" data-lang="en">Network device management and monitoring. UDP 161/162.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Управление и мониторинг сетевых устройств. UDP 161/162.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">Telnet</div>
+        <div class="proto-desc" data-lang="en">Legacy remote terminal. Unencrypted. Port 23. Superseded by SSH.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Устаревший удалённый терминал. Без шифрования. Порт 23. Заменён SSH.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">NTP</div>
+        <div class="proto-desc" data-lang="en">Network Time Protocol. Synchronizes clocks. UDP 123.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Протокол сетевого времени. Синхронизация часов. UDP 123.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">LDAP</div>
+        <div class="proto-desc" data-lang="en">Directory access. Used in Active Directory. Port 389/636.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Доступ к каталогу. Используется в Active Directory. Порты 389/636.</div>
+      </div>
+      <div class="proto-item">
+        <div class="proto-name">gRPC/REST</div>
+        <div class="proto-desc" data-lang="en">Modern API protocols. Service-to-service communication.</div>
+        <div class="proto-desc lang-hidden" data-lang="ru">Современные протоколы API. Взаимодействие между сервисами.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS + DATA FLOW -->
+  <div class="card reveal" style="animation-delay:0.35s">
+    <div class="section-label" data-lang="en">05 // Data Flow</div>
+    <div class="section-label lang-hidden" data-lang="ru">05 // Поток данных</div>
+    <h2 data-lang="en">How a Request Travels</h2>
+    <h2 data-lang="ru" class="lang-hidden">Как проходит запрос</h2>
+    <p data-lang="en">When a user opens a webpage, a chain of encapsulations begins. Layer 7 is where the message is born — and where it's finally consumed.</p>
+    <p data-lang="ru" class="lang-hidden">Когда пользователь открывает страницу, начинается цепочка инкапсуляций. Уровень 7 — место рождения сообщения и место его окончательного потребления.</p>
+    <div class="flow-diagram">
+      <div class="flow-node">
+        <div class="node-label" data-lang="en">User</div>
+        <div class="node-label lang-hidden" data-lang="ru">Польз.</div>
+        <div data-lang="en">Browser</div>
+        <div data-lang="ru" class="lang-hidden">Браузер</div>
+      </div>
+      <div class="flow-arrow">⟶</div>
+      <div class="flow-node" style="border-color:var(--accent);color:var(--accent)">
+        <div class="node-label">L7</div>
+        <div>HTTP GET</div>
+      </div>
+      <div class="flow-arrow">⟶</div>
+      <div class="flow-node">
+        <div class="node-label">L6</div>
+        <div data-lang="en">TLS/SSL</div>
+        <div data-lang="ru" class="lang-hidden">TLS/SSL</div>
+      </div>
+      <div class="flow-arrow">⟶</div>
+      <div class="flow-node">
+        <div class="node-label">L5</div>
+        <div data-lang="en">Session</div>
+        <div data-lang="ru" class="lang-hidden">Сеанс</div>
+      </div>
+      <div class="flow-arrow">⟶</div>
+      <div class="flow-node">
+        <div class="node-label">L4</div>
+        <div>TCP</div>
+      </div>
+      <div class="flow-arrow">⟶</div>
+      <div class="flow-node">
+        <div class="node-label">L3</div>
+        <div>IP</div>
+      </div>
+      <div class="flow-arrow">⟶</div>
+      <div class="flow-node">
+        <div class="node-label">L2</div>
+        <div data-lang="en">Frame</div>
+        <div data-lang="ru" class="lang-hidden">Кадр</div>
+      </div>
+      <div class="flow-arrow">⟶</div>
+      <div class="flow-node">
+        <div class="node-label">L1</div>
+        <div data-lang="en">Bits</div>
+        <div data-lang="ru" class="lang-hidden">Биты</div>
+      </div>
+      <div class="flow-arrow">⟶</div>
+      <div class="flow-node">
+        <div class="node-label" data-lang="en">Server</div>
+        <div class="node-label lang-hidden" data-lang="ru">Сервер</div>
+        <div data-lang="en">Receive</div>
+        <div data-lang="ru" class="lang-hidden">Приём</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- USAGE & LOAD -->
+  <div class="two-col">
+    <div class="card reveal" style="animation-delay:0.4s">
+      <div class="section-label" data-lang="en">06 // Usage</div>
+      <div class="section-label lang-hidden" data-lang="ru">06 // Использование</div>
+      <h2 data-lang="en">Protocol Traffic Share</h2>
+      <h2 data-lang="ru" class="lang-hidden">Доля трафика протоколов</h2>
+      <p data-lang="en" style="margin-bottom:16px">Estimated share of modern internet traffic handled by L7 protocols.</p>
+      <p data-lang="ru" class="lang-hidden" style="margin-bottom:16px">Примерная доля современного интернет-трафика, обрабатываемого протоколами L7.</p>
+      <div id="progress-bars">
+        <div class="progress-row">
+          <span class="progress-label">HTTP/HTTPS</span>
+          <div class="progress-bar-wrap"><div class="progress-bar" data-target="82"></div></div>
+          <span class="progress-val">82%</span>
+        </div>
+        <div class="progress-row">
+          <span class="progress-label">DNS</span>
+          <div class="progress-bar-wrap"><div class="progress-bar" data-target="9"></div></div>
+          <span class="progress-val">9%</span>
+        </div>
+        <div class="progress-row">
+          <span class="progress-label">SMTP/IMAP</span>
+          <div class="progress-bar-wrap"><div class="progress-bar" data-target="5"></div></div>
+          <span class="progress-val">5%</span>
+        </div>
+        <div class="progress-row">
+          <span class="progress-label">FTP/SFTP</span>
+          <div class="progress-bar-wrap"><div class="progress-bar" data-target="2"></div></div>
+          <span class="progress-val">2%</span>
+        </div>
+        <div class="progress-row">
+          <span class="progress-label" data-lang="en">Others</span>
+          <span class="progress-label lang-hidden" data-lang="ru">Прочие</span>
+          <div class="progress-bar-wrap"><div class="progress-bar" data-target="2"></div></div>
+          <span class="progress-val">2%</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card reveal" style="animation-delay:0.45s">
+      <div class="section-label" data-lang="en">07 // vs TCP/IP</div>
+      <div class="section-label lang-hidden" data-lang="ru">07 // OSI vs TCP/IP</div>
+      <h2 data-lang="en">OSI vs TCP/IP Mapping</h2>
+      <h2 data-lang="ru" class="lang-hidden">Сопоставление OSI и TCP/IP</h2>
+      <p data-lang="en">In the practical TCP/IP model, OSI Layers 5, 6, and 7 collapse into a single Application layer.</p>
+      <p data-lang="ru" class="lang-hidden">В практической модели TCP/IP уровни OSI 5, 6 и 7 объединяются в единый прикладной уровень.</p>
+      <ul class="feature-list" style="margin-top:16px">
+        <li data-lang="en">OSI L7 Application → TCP/IP Application</li>
+        <li data-lang="ru" class="lang-hidden">OSI L7 Прикладной → TCP/IP Прикладной</li>
+        <li data-lang="en">OSI L6 Presentation → TCP/IP Application</li>
+        <li data-lang="ru" class="lang-hidden">OSI L6 Представление → TCP/IP Прикладной</li>
+        <li data-lang="en">OSI L5 Session → TCP/IP Application</li>
+        <li data-lang="ru" class="lang-hidden">OSI L5 Сеансовый → TCP/IP Прикладной</li>
+        <li data-lang="en">OSI L4 Transport → TCP/IP Transport (TCP/UDP)</li>
+        <li data-lang="ru" class="lang-hidden">OSI L4 Транспортный → TCP/IP Транспортный (TCP/UDP)</li>
+        <li data-lang="en">OSI L3 Network → TCP/IP Internet (IP)</li>
+        <li data-lang="ru" class="lang-hidden">OSI L3 Сетевой → TCP/IP Интернет (IP)</li>
+        <li data-lang="en">OSI L1+L2 → TCP/IP Network Access</li>
+        <li data-lang="ru" class="lang-hidden">OSI L1+L2 → TCP/IP Сетевой доступ</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SECURITY -->
+  <div class="card reveal" style="animation-delay:0.5s">
+    <div class="section-label" data-lang="en">08 // Security</div>
+    <div class="section-label lang-hidden" data-lang="ru">08 // Безопасность</div>
+    <h2 data-lang="en">Layer 7 Attacks & Mitigations</h2>
+    <h2 data-lang="ru" class="lang-hidden">Атаки и защита на Уровне 7</h2>
+    <p data-lang="en">Because Layer 7 handles user-facing data and protocols, it is the primary target of many sophisticated attacks.</p>
+    <p data-lang="ru" class="lang-hidden">Поскольку Уровень 7 обрабатывает пользовательские данные и протоколы, он является основной целью многих сложных атак.</p>
+    <table class="sec-table">
+      <thead>
+        <tr>
+          <th data-lang="en">Attack</th>
+          <th data-lang="ru" class="lang-hidden">Атака</th>
+          <th data-lang="en">Description</th>
+          <th data-lang="ru" class="lang-hidden">Описание</th>
+          <th data-lang="en">Severity</th>
+          <th data-lang="ru" class="lang-hidden">Критичность</th>
+          <th data-lang="en">Mitigation</th>
+          <th data-lang="ru" class="lang-hidden">Защита</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>HTTP Flood</td>
+          <td data-lang="en">Overwhelm server with legitimate-looking HTTP requests</td>
+          <td data-lang="ru" class="lang-hidden">Перегрузка сервера легитимно выглядящими HTTP-запросами</td>
+          <td><span class="tag tag-red" data-lang="en">Critical</span><span class="tag tag-red lang-hidden" data-lang="ru">Крит.</span></td>
+          <td data-lang="en">WAF, Rate limiting, CDN</td>
+          <td data-lang="ru" class="lang-hidden">WAF, ограничение запросов, CDN</td>
+        </tr>
+        <tr>
+          <td>DNS Poisoning</td>
+          <td data-lang="en">Corrupt DNS cache to redirect users to malicious servers</td>
+          <td data-lang="ru" class="lang-hidden">Отравление DNS-кэша для перенаправления на вредоносные серверы</td>
+          <td><span class="tag tag-red" data-lang="en">Critical</span><span class="tag tag-red lang-hidden" data-lang="ru">Крит.</span></td>
+          <td data-lang="en">DNSSEC, trusted resolvers</td>
+          <td data-lang="ru" class="lang-hidden">DNSSEC, доверенные резолверы</td>
+        </tr>
+        <tr>
+          <td>MITM (HTTP)</td>
+          <td data-lang="en">Intercept plaintext HTTP traffic between client and server</td>
+          <td data-lang="ru" class="lang-hidden">Перехват незашифрованного HTTP-трафика между клиентом и сервером</td>
+          <td><span class="tag tag-red" data-lang="en">High</span><span class="tag tag-red lang-hidden" data-lang="ru">Высок.</span></td>
+          <td data-lang="en">HTTPS/TLS, HSTS headers</td>
+          <td data-lang="ru" class="lang-hidden">HTTPS/TLS, заголовки HSTS</td>
+        </tr>
+        <tr>
+          <td>SQL Injection</td>
+          <td data-lang="en">Inject SQL via HTTP parameters to manipulate databases</td>
+          <td data-lang="ru" class="lang-hidden">Внедрение SQL через HTTP-параметры для манипуляции БД</td>
+          <td><span class="tag tag-red" data-lang="en">High</span><span class="tag tag-red lang-hidden" data-lang="ru">Высок.</span></td>
+          <td data-lang="en">Parameterized queries, WAF</td>
+          <td data-lang="ru" class="lang-hidden">Параметрические запросы, WAF</td>
+        </tr>
+        <tr>
+          <td>Slowloris</td>
+          <td data-lang="en">Keep many HTTP connections open slowly to exhaust server</td>
+          <td data-lang="ru" class="lang-hidden">Удержание многих HTTP-соединений для исчерпания ресурсов сервера</td>
+          <td><span class="tag tag-yellow" data-lang="en">Medium</span><span class="tag tag-yellow lang-hidden" data-lang="ru">Средн.</span></td>
+          <td data-lang="en">Connection timeouts, reverse proxy</td>
+          <td data-lang="ru" class="lang-hidden">Таймауты соединений, обратный прокси</td>
+        </tr>
+        <tr>
+          <td>XSS</td>
+          <td data-lang="en">Inject client-side scripts into web pages viewed by others</td>
+          <td data-lang="ru" class="lang-hidden">Внедрение клиентских скриптов в веб-страницы других пользователей</td>
+          <td><span class="tag tag-yellow" data-lang="en">Medium</span><span class="tag tag-yellow lang-hidden" data-lang="ru">Средн.</span></td>
+          <td data-lang="en">CSP headers, input sanitization</td>
+          <td data-lang="ru" class="lang-hidden">Заголовки CSP, санитизация ввода</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- REAL WORLD -->
+  <div class="card reveal" style="animation-delay:0.55s">
+    <div class="section-label" data-lang="en">09 // Real World</div>
+    <div class="section-label lang-hidden" data-lang="ru">09 // Реальное применение</div>
+    <h2 data-lang="en">Everyday Applications of Layer 7</h2>
+    <h2 data-lang="ru" class="lang-hidden">Повседневные применения Уровня 7</h2>
+    <div class="two-col" style="gap:16px;margin-top:16px">
+      <ul class="feature-list">
+        <li data-lang="en">Every website visit uses HTTP/HTTPS — an L7 protocol that formats your GET requests and handles server responses</li>
+        <li data-lang="ru" class="lang-hidden">Каждое посещение сайта использует HTTP/HTTPS — протокол L7, форматирующий ваши GET-запросы и обрабатывающий ответы сервера</li>
+        <li data-lang="en">Email clients (Outlook, Gmail app) use SMTP to send and IMAP to receive — both running at Layer 7</li>
+        <li data-lang="ru" class="lang-hidden">Почтовые клиенты (Outlook, Gmail) используют SMTP для отправки и IMAP для получения — оба протокола работают на Уровне 7</li>
+        <li data-lang="en">When your computer connects to WiFi, DHCP (L7) automatically assigns your IP address from the router</li>
+        <li data-lang="ru" class="lang-hidden">При подключении к WiFi DHCP (L7) автоматически назначает IP-адрес от маршрутизатора</li>
+      </ul>
+      <ul class="feature-list">
+        <li data-lang="en">DevOps engineers use SSH (Layer 7) to securely administer remote servers via encrypted terminal sessions</li>
+        <li data-lang="ru" class="lang-hidden">DevOps-инженеры используют SSH (Уровень 7) для безопасного администрирования удалённых серверов через зашифрованные сессии терминала</li>
+        <li data-lang="en">Microservices communicate via gRPC or REST APIs — both application-layer standards</li>
+        <li data-lang="ru" class="lang-hidden">Микросервисы общаются через gRPC или REST API — оба являются стандартами прикладного уровня</li>
+        <li data-lang="en">Network monitoring tools use SNMP (L7) to poll routers and switches for health metrics</li>
+        <li data-lang="ru" class="lang-hidden">Инструменты мониторинга сети используют SNMP (L7) для опроса маршрутизаторов и коммутаторов</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<footer style="max-width:1100px;margin:0 auto">
+  <span data-lang="en">OSI Layer 7 — Application Layer Reference</span>
+  <span data-lang="ru" class="lang-hidden">OSI Уровень 7 — Прикладной уровень: справочник</span>
+  <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted)">ISO/IEC 7498-1</span>
+</footer>
+
+<script>
+  // PARTICLES
+  const pc = document.getElementById('particles');
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.cssText = `
+      left: ${Math.random()*100}%;
+      animation-duration: ${6 + Math.random()*12}s;
+      animation-delay: ${Math.random()*8}s;
+      width: ${1+Math.random()*2}px;
+      height: ${1+Math.random()*2}px;
+      background: ${Math.random()>0.5 ? 'var(--accent)' : 'var(--accent2)'};
+    `;
+    pc.appendChild(p);
+  }
+
+  // SCROLL REVEAL
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+  // PROGRESS BARS (trigger when visible)
+  const pbObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll('.progress-bar').forEach(bar => {
+          bar.style.width = bar.dataset.target + '%';
+        });
+        pbObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.3 });
+  const pbCard = document.getElementById('progress-bars');
+  if (pbCard) pbObs.observe(pbCard);
+
+  // LANGUAGE SWITCH
+  function setLang(lang) {
+    // Hide all lang-tagged elements by adding lang-hidden, then reveal the active lang
+    document.querySelectorAll('[data-lang]').forEach(el => {
+      if (el.dataset.lang === lang) {
+        el.classList.remove('lang-hidden');
+      } else {
+        el.classList.add('lang-hidden');
+      }
+    });
+    // Update toggle button styles
+    document.querySelectorAll('.lang-btn button').forEach((btn, i) => {
+      btn.classList.toggle('active', (i === 0 && lang === 'en') || (i === 1 && lang === 'ru'));
+    });
+  }
+
+  // Card stagger delay on load
+  document.querySelectorAll('.card').forEach((c, i) => {
+    c.style.animationDelay = (0.1 + i * 0.05) + 's';
+  });
+</script>
+</body>
+</html>
